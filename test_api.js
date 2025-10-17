@@ -5,7 +5,7 @@ async function testAPI() {
   try {
     console.log('🔍 Probando conexión a la API...');
     
-    const response = await fetch('http://localhost:5000/api/pedidos?populate=true');
+    const response = await fetch('http://54.205.137.30:5000/api/pedidos?populate=true');
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);

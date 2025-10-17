@@ -1,176 +1,70 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Swal from 'sweetalert2';
 import './FormatoCotizacion.css';
+import api from '../api/axiosConfig';
 
-export default function FormatoCotizacion({ datos, onClose, onEmailSent }) {
+export default function PedidoEntregadoPreview({ datos, onClose }) {
   const navigate = useNavigate();
   // Obtener usuario logueado
   const usuario = JSON.parse(localStorage.getItem('user') || '{}');
   const [showEnviarModal, setShowEnviarModal] = useState(false);
-  
-  // Función para verificar si el HTML está vacío o contiene solo etiquetas vacías
-  const isEmptyHTML = (html) => {
-    if (!html || html.trim() === '') return true;
-    // Remover etiquetas HTML y verificar si queda contenido
-    const textContent = html.replace(/<[^>]*>/g, '').trim();
-    return textContent === '';
-  };
-  
-  // Estados para el formulario de envío de correo
   const [correo, setCorreo] = useState('');
-  const [asunto, setAsunto] = useState('');
-  const [mensaje, setMensaje] = useState('');
-
-  // Función para abrir modal con datos actualizados
-  const abrirModalEnvio = () => {
-    // Calcular total dinámicamente si no existe
-    const totalCalculado = datos?.productos?.reduce((total, producto) => {
-      const cantidad = parseFloat(producto.cantidad) || 0;
-      const valorUnitario = parseFloat(producto.valorUnitario) || 0;
-      const descuento = parseFloat(producto.descuento) || 0;
-      const subtotal = cantidad * valorUnitario * (1 - descuento / 100);
-      return total + subtotal;
-    }, 0) || 0;
-    
-    const totalFinal = datos?.total || totalCalculado;
-    
-    // Actualizar datos autocompletados cada vez que se abre el modal
-    setCorreo(datos?.cliente?.correo || '');
-    setAsunto(`Pedido Agendado ${datos?.numeroPedido || datos?.codigo || ''} - ${datos?.cliente?.nombre || 'Cliente'} | ${process.env.REACT_APP_COMPANY_NAME || 'JLA Global Company'}`);
-    setMensaje(
-      `Estimado/a ${datos?.cliente?.nombre || 'cliente'},
-
-Esperamos se encuentre muy bien. Adjunto encontrará la información del pedido agendado:
-
-📋 DETALLES DEL PEDIDO:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-• Número de pedido: ${datos?.numeroPedido || datos?.codigo || 'N/A'}
-• Fecha de emisión: ${datos?.fecha ? new Date(datos.fecha).toLocaleDateString('es-ES') : 'N/A'}
-• Fecha de entrega programada: ${datos?.fechaEntrega ? new Date(datos.fechaEntrega).toLocaleDateString('es-ES') : 'N/A'}
-• Cliente: ${datos?.cliente?.nombre || 'N/A'}
-• Correo: ${datos?.cliente?.correo || 'N/A'}
-• Teléfono: ${datos?.cliente?.telefono || 'N/A'}
-• Ciudad: ${datos?.cliente?.ciudad || 'N/A'}
-• Estado actual: ${datos?.estado || 'Agendado'}
-• Total de productos: ${datos?.productos?.length || 0} artículos
-• TOTAL PEDIDO: $${totalFinal.toLocaleString('es-ES')}
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-${datos?.descripcion ? `📝 DESCRIPCIÓN:
-${datos.descripcion}
-
-` : ''}${datos?.condicionesPago ? `💳 CONDICIONES DE PAGO:
-${datos.condicionesPago}
-
-` : ''}Su pedido ha sido programado y se encuentra en proceso de preparación. Le notificaremos cuando esté listo para entrega.
-
-¡Gracias por confiar en nosotros!
-
-Saludos cordiales,
-
-${usuario?.firstName || usuario?.nombre || 'Equipo de ventas'} ${usuario?.surname || ''}${usuario?.email ? `
-📧 Correo: ${usuario.email}` : ''}${usuario?.telefono ? `
-📞 Teléfono: ${usuario.telefono}` : ''}
-
-${process.env.REACT_APP_COMPANY_NAME || 'JLA Global Company'}
-🌐 Soluciones tecnológicas integrales`
-    );
-    setShowEnviarModal(true);
-  };
-
-  // Función para enviar por correo
-  const enviarPorCorreo = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/pedidos/${datos._id}/enviar-correo`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          pedidoId: datos._id,
-          correoDestino: correo,
-          asunto: asunto,
-          mensaje: mensaje
-        })
-      });
-
-      if (response.ok) {
-        Swal.fire({
-          icon: 'success',
-          title: 'Correo enviado',
-          text: 'El pedido ha sido enviado exitosamente'
-        });
-        setShowEnviarModal(false);
-        
-        // Actualizar el estado local para reflejar que fue enviado
-        if (datos) {
-          datos.enviadoCorreo = true;
-        }
-        
-        // Llamar al callback para actualizar el componente padre
-        if (onEmailSent) {
-          onEmailSent(datos._id);
-        }
-      } else {
-        throw new Error('Error al enviar correo');
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'No se pudo enviar el correo'
-      });
-    }
-  };
-
-
+  const [asunto, setAsunto] = useState('Comprobante de Entrega - Pedido');
+  const [mensaje, setMensaje] = useState('Se adjunta el comprobante de entrega del pedido.');
 
   // Obtener lista de productos para mostrar el nombre
   const productosLista = datos.productosLista || [];
 
-  // Usar datos de la cotización (traídos del backend) para empresa si existen
-  // Ejemplo: datos.empresa = { nombre, direccion }
+  const enviarCorreo = async () => {
+    try {
+      const response = await api.post('/api/enviar-correo-pedido', {
+        correo,
+        asunto,
+        mensaje,
+        pedidoId: datos._id,
+        tipo: 'entregado'
+      });
+
+      if (response && response.status >= 200 && response.status < 300) {
+        alert('Correo enviado exitosamente');
+        setShowEnviarModal(false);
+      } else {
+        alert('Error al enviar el correo');
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Error de conexión');
+    }
+  };
+
   console.log("productosLista:", productosLista);
 
   return (
-
     <div className="modal-cotizacion-overlay">
       <div className="modal-cotizacion">
         <button className="close-modal" onClick={onClose}>×</button>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span className='modal-title'>{datos.codigo ? datos.codigo : ''}</span>
+          <span className='modal-title'>Pedido Entregado: {datos.numeroPedido || datos.codigo || ''}</span>
           <div className="botones-cotizacion" style={{ display: 'flex', gap: '18px', justifyContent: 'center', marginBottom: '1rem' }}>
-            <button className="btn-cotizacion moderno" title="Editar" onClick={() => { onClose(); navigate('/RegistrarCotizacion', { state: { datos } }); }}>
-              <i className="fa-solid fa-pen" style={{ fontSize: '1.2rem', marginRight: '8px' }}></i>
-              Editar
-            </button>
-            <button className="btn-cotizacion moderno" title="Remisionar" onClick={() => { }}>
-              <i className="fa-solid fa-file-invoice" style={{ fontSize: '1.2rem', marginRight: '8px' }}></i>
-              Remisionar
-            </button>
-            <button className="btn-cotizacion moderno" title="Enviar" onClick={abrirModalEnvio}>
+            <button className="btn-cotizacion moderno" title="Enviar Comprobante" onClick={() => setShowEnviarModal(true)}>
               <i className="fa-solid fa-envelope" style={{ fontSize: '1rem', color: '#EA4335', marginRight: '6px' }}></i>
-              Enviar
+              Enviar Comprobante
             </button>
             <button className="btn-cotizacion moderno" title="Imprimir" onClick={() => {
-              // Método seguro de impresión sin manipular DOM
-              const printContent = document.getElementById('pdf-pedido-block');
+              const printContent = document.getElementById('pdf-pedido-entregado-block');
               const newWindow = window.open('', '_blank');
               newWindow.document.write(`
                 <html>
                   <head>
-                    <title>Pedido</title>
+                    <title>Comprobante de Entrega - Pedido ${datos.numeroPedido || ''}</title>
                     <style>
                       body { font-family: Arial, sans-serif; margin: 20px; }
                       table { width: 100%; border-collapse: collapse; margin: 20px 0; }
                       th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                      th { background-color: #f2f2f2; }
-                      .header { text-align: center; margin-bottom: 30px; }
+                      th { background-color: #10b981; color: white; }
+                      .header { text-align: center; margin-bottom: 30px; border: 2px solid #10b981; padding: 20px; border-radius: 10px; }
                       .info-section { margin: 20px 0; }
+                      .entregado-badge { background: #10b981; color: white; padding: 5px 10px; border-radius: 5px; font-weight: bold; }
                       .signature-section { margin-top: 50px; }
                     </style>
                   </head>
@@ -185,194 +79,147 @@ ${process.env.REACT_APP_COMPANY_NAME || 'JLA Global Company'}
               newWindow.close();
             }}>
               <i className="fa-solid fa-print" style={{ fontSize: '1.2rem', marginRight: '8px' }}></i>
+              Imprimir
             </button>
           </div>
         </div>
 
-        {/* Contenido PDF debajo */}
-        <div
-          className="pdf-cotizacion"
-          id="pdf-pedido-block"
-          style={{ display: 'flex', flexDirection: 'column', background: '#fff', padding: '2rem', borderRadius: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', marginTop: '1rem', userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none', justifyContent: 'center' }}
-          onCopy={e => e.preventDefault()}
-        >
-          <div className="cotizacion-encabezado">
-            <h2>Cotizacion</h2>
-            <div className="cot-fecha">
-              <p style={{ fontSize: '0.7rem' }}>{datos.codigo ? datos.codigo : ''}</p>
-              <p style={{ fontSize: '0.7rem' }}>{datos.fecha || ''}</p>
+        <div id="pdf-pedido-entregado-block">
+          <div className="cotizacion-contenido">
+            <div className="encabezado-empresa">
+              <div className="logo-empresa">
+                <h1 style={{ color: '#10b981', fontSize: '24px', margin: 0 }}>PANGEA</h1>
+                <p style={{ margin: '5px 0', fontSize: '12px' }}>Sistema de Gestión Empresarial</p>
+              </div>
+              <div className="info-empresa">
+                <h2 style={{ color: '#10b981', margin: '0 0 10px 0' }}>COMPROBANTE DE ENTREGA</h2>
+                <p><strong>Pedido:</strong> {datos.numeroPedido || datos.codigo || 'N/A'}</p>
+                <p><strong>Fecha de entrega:</strong> {new Date(datos.updatedAt).toLocaleDateString()}</p>
+                <p><strong>Estado:</strong> <span className="entregado-badge">ENTREGADO</span></p>
+              </div>
+            </div>
+
+            <div className="info-cliente">
+              <h3 style={{ color: '#10b981' }}>Información del Cliente</h3>
+              <p><strong>Nombre:</strong> {datos.cliente?.nombre || 'N/A'}</p>
+              <p><strong>Documento:</strong> {datos.cliente?.documento || 'N/A'}</p>
+              <p><strong>Teléfono:</strong> {datos.cliente?.telefono || 'N/A'}</p>
+              <p><strong>Email:</strong> {datos.cliente?.email || 'N/A'}</p>
+              <p><strong>Dirección:</strong> {datos.cliente?.direccion || 'N/A'}</p>
+              <p><strong>Ciudad:</strong> {datos.cliente?.ciudad || 'N/A'}</p>
+            </div>
+
+            <div className="productos-tabla">
+              <h3 style={{ color: '#10b981' }}>Productos Entregados</h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Precio Unitario</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {datos.productos && datos.productos.length > 0 ? (
+                    datos.productos.map((producto, index) => (
+                      <tr key={index}>
+                        <td>{producto.producto?.name || producto.product?.name || 'Producto no disponible'}</td>
+                        <td>{producto.cantidad}</td>
+                        <td>${(producto.precio || producto.producto?.price || producto.product?.price || 0).toLocaleString('es-CO')}</td>
+                        <td>${((producto.cantidad || 1) * (producto.precio || producto.producto?.price || producto.product?.price || 0)).toLocaleString('es-CO')}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="4" style={{ textAlign: 'center', fontStyle: 'italic' }}>
+                        No hay productos registrados
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="totales" style={{ marginTop: '20px', textAlign: 'right' }}>
+              <p><strong style={{ fontSize: '18px', color: '#10b981' }}>Total Entregado: ${(datos.total || 0).toLocaleString('es-CO')}</strong></p>
+            </div>
+
+            {datos.observacion && (
+              <div className="observaciones" style={{ marginTop: '20px' }}>
+                <h3 style={{ color: '#10b981' }}>Observaciones</h3>
+                <p>{datos.observacion}</p>
+              </div>
+            )}
+
+            <div className="signature-section" style={{ marginTop: '40px', display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ textAlign: 'center', borderTop: '1px solid #000', width: '200px', paddingTop: '10px' }}>
+                <p><strong>Firma Cliente</strong></p>
+                <p style={{ fontSize: '12px' }}>Recibí conforme</p>
+              </div>
+              <div style={{ textAlign: 'center', borderTop: '1px solid #000', width: '200px', paddingTop: '10px' }}>
+                <p><strong>Firma Entrega</strong></p>
+                <p style={{ fontSize: '12px' }}>Entregado por: {usuario.username || 'N/A'}</p>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '30px', textAlign: 'center', fontSize: '12px', color: '#666' }}>
+              <p>Documento generado automáticamente por PANGEA</p>
+              <p>Fecha de generación: {new Date().toLocaleString()}</p>
             </div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.9rem' }}>
-            <div>
-              <p>{datos.cliente?.nombre || ''}</p>
-              <p>{datos.cliente?.direccion || ''} - {datos.cliente?.ciudad || ''}</p>
-              <p> {datos.cliente?.telefono || ''}</p>
-              <p> {datos.cliente?.correo || ''}</p>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <p>{datos.empresa?.nombre || ''}</p>
-              <p>{datos.empresa?.direccion || ''}</p>
-              <p>
-                {usuario.firstName || ''} {usuario.surname || ''}
-              </p>
-            </div>
-          </div>
-          <hr />
-          {!isEmptyHTML(datos.descripcion) && (
-            <>
-              <div className="descripcion-cotizacion">
-                <h4>Descripción cotización</h4>
-                <div dangerouslySetInnerHTML={{ __html: datos.descripcion }} />
-              </div>
-              <hr />
-            </>
-          )}
-          <table className="tabla-cotizacion">
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>Descripción</th>
-                <th>Cantidad</th>
-                <th>Valor Unitario</th>
-                <th>% Descuento</th>
-                <th>Subtotal</th>
-              </tr>
-            </thead>
-            <tbody>
-              {datos.productos.map((p, idx) => (
-                <tr key={idx}>
-                  <td>{p.producto?.name || p.nombre || 'Desconocido'}</td>
-                  <td>{p.descripcion}</td>
-                  <td>{p.cantidad}</td>
-                  <td>{p.valorUnitario}</td>
-                  <td>{p.descuento}</td>
-                  <td>{
-                    (() => {
-                      const cantidad = parseFloat(p.cantidad) || 0;
-                      const valorUnitario = parseFloat(p.valorUnitario) || 0;
-                      const descuento = parseFloat(p.descuento) || 0;
-                      const subtotal = cantidad * valorUnitario * (1 - descuento / 100);
-                      return subtotal.toFixed(2);
-                    })()
-                  }</td>
-                </tr>
-              ))}
-              {/* Fila de total */}
-              {datos.productos.length > 0 && (
-                <tr>
-                  <td colSpan={4}></td>
-                  <td style={{ fontWeight: 'bold', textAlign: 'right' }}>Total</td>
-                  <td style={{ fontWeight: 'bold' }}>
-                    {datos.productos
-                      .reduce((acc, p) => {
-                        const cantidad = parseFloat(p.cantidad) || 0;
-                        const valorUnitario = parseFloat(p.valorUnitario) || 0;
-                        const descuento = parseFloat(p.descuento) || 0;
-                        const subtotal = cantidad * valorUnitario * (1 - descuento / 100);
-                        return acc + subtotal;
-                      }, 0)
-                      .toFixed(2)}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-          <hr />
-          {!isEmptyHTML(datos.condicionesPago) && (
-            <>
-              <div className="condiciones-pago">
-                <h4>Condiciones de pago</h4>
-                <div dangerouslySetInnerHTML={{ __html: datos.condicionesPago }} />
-              </div>
-              <br />
-            </>
-          )}
-          <div>Cotizacion valida por 15 dias</div>
         </div>
 
-      </div>
-
-      {showEnviarModal && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
-            <div className="modal-cotizacion" style={{ maxWidth: 500, maxHeight: '90vh', overflow: 'auto' }}>
-              <button className="close-modal" onClick={() => setShowEnviarModal(false)}>×</button>
-              <h3 style={{ textAlign: 'center', marginBottom: '1rem', color: '#333' }}>
-                📧 Enviar Pedido por Correo
-              </h3>
-              
-              {/* Información del pedido */}
-              <div style={{ backgroundColor: '#f8f9fa', padding: '10px', borderRadius: '5px', marginBottom: '1rem', fontSize: '14px' }}>
-                <strong>Pedido:</strong> {datos?.numeroPedido || datos?.codigo}<br/>
-                <strong>Cliente:</strong> {datos?.cliente?.nombre}<br/>
-                <strong>Total:</strong> ${datos?.productos?.reduce((acc, p) => {
-                  const cantidad = parseFloat(p.cantidad) || 0;
-                  const valorUnitario = parseFloat(p.valorUnitario) || 0;
-                  const descuento = parseFloat(p.descuento) || 0;
-                  const subtotal = cantidad * valorUnitario * (1 - descuento / 100);
-                  return acc + subtotal;
-                }, 0)?.toLocaleString('es-ES') || '0'}
+        {/* Modal de envío de correo */}
+        {showEnviarModal && (
+          <div className="modal-overlay" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
+            <div className="modal-compact modal-md">
+              <div className="modal-header">
+                <h5 className="modal-title">Enviar Comprobante de Entrega</h5>
+                <button className="modal-close" onClick={() => setShowEnviarModal(false)}>&times;</button>
               </div>
-
-              <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
-                  📬 Correo destinatario:
-                </label>
-                <input 
-                  type="email" 
-                  className="cuadroTexto" 
-                  value={correo} 
-                  onChange={e => setCorreo(e.target.value)} 
-                  style={{ width: '100%' }}
-                  placeholder="correo@ejemplo.com"
-                />
+              <div className="modal-body">
+                <div className="form-group">
+                  <label>Correo destinatario:</label>
+                  <input
+                    type="email"
+                    className="form-control"
+                    value={correo}
+                    onChange={(e) => setCorreo(e.target.value)}
+                    placeholder="correo@ejemplo.com"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Asunto:</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={asunto}
+                    onChange={(e) => setAsunto(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Mensaje:</label>
+                  <textarea
+                    className="form-control"
+                    rows="4"
+                    value={mensaje}
+                    onChange={(e) => setMensaje(e.target.value)}
+                  ></textarea>
+                </div>
               </div>
-              
-              <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
-                  📝 Asunto:
-                </label>
-                <input 
-                  type="text" 
-                  className="cuadroTexto" 
-                  value={asunto} 
-                  onChange={e => setAsunto(e.target.value)} 
-                  style={{ width: '100%' }}
-                />
-              </div>
-              
-              <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
-                  💬 Mensaje:
-                </label>
-                <textarea 
-                  className="cuadroTexto" 
-                  value={mensaje} 
-                  onChange={e => setMensaje(e.target.value)} 
-                  style={{ width: '100%', minHeight: '120px', resize: 'vertical' }}
-                  placeholder="Escriba aquí el mensaje para el cliente..."
-                />
-              </div>
-              
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button 
-                  className="btn-enviar-modal" 
-                  style={{ flex: 1, backgroundColor: '#28a745', color: 'white', border: 'none', padding: '10px', borderRadius: '5px', cursor: 'pointer' }} 
-                  onClick={enviarPorCorreo}
-                >
-                  📧 Enviar Correo
+              <div className="modal-footer">
+                <button className="btn btn-cancel" onClick={() => setShowEnviarModal(false)}>
+                  Cancelar
                 </button>
-                <button 
-                  className="btn-cancelar-modal" 
-                  style={{ flex: 1, backgroundColor: '#6c757d', color: 'white', border: 'none', padding: '10px', borderRadius: '5px', cursor: 'pointer' }} 
-                  onClick={() => setShowEnviarModal(false)}
-                >
-                  ❌ Cancelar
+                <button className="btn btn-primary" onClick={enviarCorreo}>
+                  Enviar
                 </button>
               </div>
             </div>
           </div>
         )}
+      </div>
     </div>
   );
 }

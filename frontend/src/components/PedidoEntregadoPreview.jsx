@@ -17,7 +17,7 @@ export default function PedidoEntregadoPreview({ datos, onClose }) {
   const enviarCorreo = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/enviar-correo-pedido', {
+      const response = await fetch('http://54.205.137.30:5000/api/enviar-correo-pedido', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

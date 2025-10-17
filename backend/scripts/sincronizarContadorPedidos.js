@@ -9,7 +9,7 @@ const Counter = require('../models/Counter');
 async function sincronizarContadorPedidos() {
   try {
     console.log('🔍 Conectando a la base de datos...');
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pangeaDB');
+    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://54.205.137.30:27017/pangeaDB');
     console.log('✅ Conectado a MongoDB');
 
     // Buscar el pedido con el número más alto

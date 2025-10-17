@@ -5,6 +5,7 @@ import NavUsuarios from '../components/NavUsuarios'
 import AgregarRol from '../components/AgregarRol';
 import { openModal } from '../funciones/animaciones';
 import Swal from 'sweetalert2';
+import api from '../api/axiosConfig';
 import EditarRol from '../components/EditarRol';
 
 // CSS inyectado para diseño avanzado
@@ -175,24 +176,12 @@ export default function RolesYPermisos() {
 
     if (!confirmResult.isConfirmed) return;
 
-    const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`http://localhost:5000/api/roles/${id}/toggle-enabled`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-access-token': token
-        },
-        body: JSON.stringify({ enabled: nuevoEstado })
-      });
+      const res = await api.patch(`/api/roles/${id}/toggle-enabled`, { enabled: nuevoEstado });
 
-      if (!res.ok) throw new Error('Error al cambiar estado del rol');
+      const data = res.data;
 
-      const data = await res.json();
-
-      setRoles(prev =>
-        prev.map(r => (r._id === id ? { ...r, enabled: nuevoEstado } : r))
-      );
+      setRoles(prev => prev.map(r => (r._id === id ? { ...r, enabled: nuevoEstado } : r)));
 
       Swal.fire({
         icon: 'success',
@@ -221,33 +210,25 @@ export default function RolesYPermisos() {
 
 
   useEffect(() => {
-    const usuario = JSON.parse(localStorage.getItem('user'));
-    if (usuario && usuario.permissions) {
-      setPuedeEditarRol(usuario.permissions.includes('roles.editar'));
-      setpuedeInhabilitarRol(usuario.permissions.includes('roles.inhabilitar'))
-      setPuedeCrearRol(usuario.permissions.includes('roles.crear'));
-    }
-
-    const token = localStorage.getItem('token');
-
-
-    // Petición al backend para obtener los roles
-    fetch('http://localhost:5000/api/roles', {
-      headers: {
-        'Content-Type': 'application/json',
-        'x-access-token': token
+    const init = async () => {
+      const usuario = JSON.parse(localStorage.getItem('user'));
+      if (usuario && usuario.permissions) {
+        setPuedeEditarRol(usuario.permissions.includes('roles.editar'));
+        setpuedeInhabilitarRol(usuario.permissions.includes('roles.inhabilitar'))
+        setPuedeCrearRol(usuario.permissions.includes('roles.crear'));
       }
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setRoles(data.roles);
-        } else {
-          console.error('Error cargando roles');
-        }
-      })
-      .catch(err => console.error('Error:', err));
 
+      try {
+        const res = await api.get('/api/roles');
+        const data = res.data;
+        if (data.success) setRoles(data.roles);
+        else console.error('Error cargando roles');
+      } catch (err) {
+        console.error('Error:', err);
+      }
+    };
+
+    init();
   }, [navigate]);
 
 

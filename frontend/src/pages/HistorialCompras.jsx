@@ -1,5 +1,6 @@
 // frontend/pages/HistorialCompras.jsx
 import React, { useEffect, useState } from 'react';
+import api from '../api/axiosConfig';
 import Swal from 'sweetalert2';
 import '../App.css';
 import Fijo from '../components/Fijo';
@@ -133,15 +134,15 @@ export default function HistorialCompras() {
 
   const fetchCompras = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/compras', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (data.success) {
-        setCompras(data.data || data);
-      } else {
+      const res = await api.get('/api/compras');
+      const data = res.data || res;
+      // Accept array directly or { success, data }
+      if (Array.isArray(data)) {
+        setCompras(data);
+      } else if (data.success === false) {
         Swal.fire('Error', data.message || 'No se pudieron cargar las compras', 'error');
+      } else {
+        setCompras(data.data || []);
       }
     } catch (error) {
       Swal.fire('Error', 'No se pudo conectar con el servidor', 'error');

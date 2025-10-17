@@ -4,7 +4,7 @@ const Role = require('../models/Role');
 // Configuración de conexión a MongoDB
 const connectDB = async () => {
   try {
-    await mongoose.connect('mongodb://localhost:27017/pangea');
+    await mongoose.connect('mongodb://54.205.137.30:27017/pangea');
     console.log('✅ Conectado a MongoDB');
   } catch (error) {
     console.error('❌ Error conectando a MongoDB:', error);

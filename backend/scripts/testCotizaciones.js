@@ -5,7 +5,7 @@ async function testCotizacionesEndpoint() {
     console.log('🧪 Testing cotizaciones endpoint...');
     
     // Test the main cotizaciones endpoint
-    const response = await axios.get('http://localhost:5000/api/cotizaciones', {
+    const response = await axios.get('http://54.205.137.30:5000/api/cotizaciones', {
       headers: {
         'Authorization': 'Bearer test-token' // You might need to adjust this
       }

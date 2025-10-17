@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { closeModal } from "../funciones/animaciones";
 import Swal from "sweetalert2";
+import api from '../api/axiosConfig';
 
 export default function EditarRol({ rol }) {
    const [nombreRol, setNombreRol] = useState('');
@@ -174,22 +175,14 @@ export default function EditarRol({ rol }) {
       }
 
       try {
-         const token = localStorage.getItem('token');
-         const res = await fetch(`http://localhost:5000/api/roles/${rol._id}`, {
-            method: 'PATCH',
-            headers: {
-               'Content-Type': 'application/json',
-               'x-access-token': token
-            },
-            body: JSON.stringify({
-               name: nombreRol,
-               permissions: permisos
-            })
+         const res = await api.patch(`/api/roles/${rol._id}`, {
+            name: nombreRol,
+            permissions: permisos
          });
 
-         const data = await res.json();
+         const data = res.data || res;
 
-         if (res.ok && data.success) {
+         if (res.status >= 200 && res.status < 300 && data.success) {
             Swal.fire('Éxito', 'Rol actualizado correctamente', 'success');
             closeModal('edit-role-modal');
          } else {
@@ -204,7 +197,7 @@ export default function EditarRol({ rol }) {
 
    };
    return (
-      <form class="modal" id="edit-role-modal" onSubmit={handleSubmit}>
+   <form className="modal" id="edit-role-modal" onSubmit={handleSubmit}>
          <h3>Editar rol</h3>
          <br />
          <label>Nombre de rol</label>
@@ -212,7 +205,7 @@ export default function EditarRol({ rol }) {
          <label >Módulos con acceso</label>
          <br />
          <br />
-         <div class="checkbox-group">
+         <div className="checkbox-group">
             <input
                value="usuarios"
                type="checkbox"
@@ -254,7 +247,7 @@ export default function EditarRol({ rol }) {
             <div className="section" id='permisos-usuarios'>
                <h4>Permisos módulo usuarios</h4>
                <br />
-               <div class="permissions">
+               <div className="permissions">
                   <div className="group">
                      <label>
                         <input
@@ -324,7 +317,7 @@ export default function EditarRol({ rol }) {
                )}
 
                {mostrarListaRoles && (
-                  <div class="form-group-rol" id='roles-y-permisos'>
+                  <div className="form-group-rol" id='roles-y-permisos'>
                      <label>Permisos para roles y permisos</label>
                      <div className="radio-options">
                         <input
@@ -362,7 +355,7 @@ export default function EditarRol({ rol }) {
             <div className="section" id='permisos-compras'>
                <h4>Permisos módulo compras</h4>
                <br />
-               <div class="permissions">
+               <div className="permissions">
                   <div className="group">
                      <label>
                         <input style={{ marginRight: '0.5rem', marginBottom: '.5rem' }} type="checkbox" name="hcompras" checked={permisos.includes('hcompras.ver')}
@@ -447,7 +440,7 @@ export default function EditarRol({ rol }) {
             <div className="section" id='permisos-productos'>
                <h4>Permisos módulo productos</h4>
                <br />
-               <div class="permissions">
+               <div className="permissions">
                   <div className="group">
                      <label>
                         <input style={{ marginRight: '0.5rem', marginBottom: '.5rem' }} type="checkbox" checked={permisos.includes('productos.ver')} onChange={() => togglePermiso('productos.ver')} />
@@ -510,7 +503,7 @@ export default function EditarRol({ rol }) {
                </div>
                <br />
 
-               <div class="form-group-rol " id="lista-productos">
+               <div className="form-group-rol " id="lista-productos">
                   <label>Permisos para lista de productos</label>
                   <div className="radio-options">
                      <input
@@ -543,7 +536,7 @@ export default function EditarRol({ rol }) {
             <div className="section" id='permisos-ventas'>
                <h4>Permisos módulo ventas</h4>
                <br />
-               <div class="permissions">
+               <div className="permissions">
                   <div className="group">
                      <label>
                         <input style={{ marginRight: '0.5rem', marginBottom: '.5rem' }} type="checkbox" checked={permisos.includes('ventas.crear')}

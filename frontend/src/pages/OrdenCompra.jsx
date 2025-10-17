@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import api from '../api/axiosConfig';
 import Swal from 'sweetalert2';
 import '../App.css';
 import Fijo from '../components/Fijo';
@@ -221,14 +222,12 @@ export default function OrdenCompra() {
   // Función para obtener órdenes de compra
   const fetchOrdenes = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/ordenes-compra', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (data.success) setOrdenes(data.data || data);
+      const res = await api.get('/api/ordenes-compra');
+      const data = res.data || res;
+      if (data.success || Array.isArray(data)) setOrdenes(data.data || data);
       else Swal.fire('Error', data.message || 'No se pudieron cargar las órdenes', 'error');
-    } catch {
+    } catch (err) {
+      console.error('Error fetchOrdenes:', err);
       Swal.fire('Error', 'No se pudo conectar con el servidor', 'error');
     }
   };
@@ -236,20 +235,10 @@ export default function OrdenCompra() {
   // Función para obtener proveedores
   const fetchProveedores = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/proveedores', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'x-access-token': token
-        }
-      });
-
-      const data = await res.json();
-
-      if (data.success) {
+      const res = await api.get('/api/proveedores');
+      const data = res.data || res;
+      if (data.success || data.proveedores || Array.isArray(data)) {
         setProveedores(data.data || data.proveedores || data);
-      } else if (data.proveedores) {
-        setProveedores(data.proveedores);
       } else {
         console.error('Formato de respuesta inesperado:', data);
       }
@@ -272,18 +261,8 @@ export default function OrdenCompra() {
       const token = localStorage.getItem('token');
 
       // Cargar TODOS los productos
-      const res = await fetch('http://localhost:5000/api/products', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'x-access-token': token
-        }
-      });
-
-      if (!res.ok) {
-        throw new Error(`Error ${res.status}: ${res.statusText}`);
-      }
-
-      const data = await res.json();
+      const res = await api.get('/api/products');
+      const data = res.data || res;
       console.log('Todos los productos cargados:', data);
 
       // Obtener el array de productos (diferentes estructuras posibles)
@@ -358,14 +337,8 @@ export default function OrdenCompra() {
     // Debug: Ver estructura de productos
     const debugProductos = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:5000/api/products', {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'x-access-token': token
-          }
-        });
-        const data = await res.json();
+        const res = await api.get('/api/products');
+        const data = res.data || res;
         console.log('=== ESTRUCTURA DE PRODUCTOS ===', data);
 
         if (data.products && data.products.length > 0) {
@@ -620,12 +593,8 @@ export default function OrdenCompra() {
     if (!confirm.isConfirmed) return;
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:5000/api/ordenes-compra/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await res.json();
+      const res = await api.delete(`/api/ordenes-compra/${id}`);
+      const data = res.data || res;
       if (data.success) {
         Swal.fire('Eliminado', 'La orden ha sido eliminada correctamente', 'success');
         fetchOrdenes();
@@ -633,6 +602,7 @@ export default function OrdenCompra() {
         Swal.fire('Error', data.message || 'No se pudo eliminar', 'error');
       }
     } catch (error) {
+      console.error('Error eliminarOrden:', error);
       Swal.fire('Error', 'No se pudo conectar con el servidor', 'error');
     }
   };
@@ -643,11 +613,8 @@ const verificarStockDisponible = async (productos) => {
     productos.map(async (item) => {
       const productoId = item.productoId || item.producto?._id || item.producto;
       try {
-        const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:5000/api/products/${productoId}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const data = await res.json();
+        const res = await api.get(`/api/products/${productoId}`);
+        const data = res.data || res;
         const producto = data.product || data.data || data;
         
         return {
@@ -689,15 +656,8 @@ const verificarStockDisponible = async (productos) => {
       const token = localStorage.getItem('token');
 
       // 1. Completar la orden en el backend (esto actualiza el stock)
-      const resCompletar = await fetch(`http://localhost:5000/api/ordenes-compra/${orden._id}/completar`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      const dataCompletar = await resCompletar.json();
+      const resCompletar = await api.put(`/api/ordenes-compra/${orden._id}/completar`);
+      const dataCompletar = resCompletar.data || resCompletar;
 
       if (!dataCompletar.success) {
         throw new Error(dataCompletar.message || 'No se pudo completar la orden');
@@ -908,18 +868,8 @@ const verificarStockDisponible = async (productos) => {
     };
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/ordenes-compra', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(ordenCompleta)
-      });
-
-      const data = await res.json();
-
+      const res = await api.post('/api/ordenes-compra', ordenCompleta);
+      const data = res.data || res;
       if (data.success) {
         Swal.fire('¡Éxito!', 'Orden de compra creada correctamente', 'success');
         cerrarModalAgregar();
@@ -928,6 +878,7 @@ const verificarStockDisponible = async (productos) => {
         Swal.fire('Error', data.message || 'No se pudo crear la orden', 'error');
       }
     } catch (error) {
+      console.error('Error guardarOrden:', error);
       Swal.fire('Error', 'No se pudo conectar con el servidor', 'error');
     }
   };
@@ -974,18 +925,8 @@ const verificarStockDisponible = async (productos) => {
 
     try {
       setCargando(true);
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:5000/api/ordenes-compra/${ordenEditando._id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(ordenActualizada)
-      });
-
-      const data = await res.json();
-
+      const res = await api.put(`/api/ordenes-compra/${ordenEditando._id}`, ordenActualizada);
+      const data = res.data || res;
       if (data.success) {
         Swal.fire('¡Éxito!', 'Orden de compra actualizada correctamente', 'success');
         cerrarModalEditar();

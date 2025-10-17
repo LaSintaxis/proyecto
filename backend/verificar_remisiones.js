@@ -5,7 +5,7 @@ const Remision = require('./models/Remision');
 async function verificarRemisiones() {
   try {
     console.log('🔌 Conectando a MongoDB...');
-    await mongoose.connect('mongodb://localhost:27017/pangea');
+    await mongoose.connect('mongodb://54.205.137.30:27017/pangea');
     console.log('✅ Conexión establecida');
 
     // Contar total de remisiones

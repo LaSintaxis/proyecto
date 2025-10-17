@@ -11,7 +11,7 @@ const Role = require('../models/Role');
 async function probarEndpointRoles() {
   try {
     console.log('🔍 Conectando a la base de datos...');
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pangeaDB');
+    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://54.205.137.30:27017/pangeaDB');
     console.log('✅ Conectado a MongoDB');
 
     // Buscar un usuario administrador para generar token

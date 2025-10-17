@@ -70,7 +70,7 @@ ${process.env.REACT_APP_COMPANY_NAME || 'JLA Global Company'}
   const enviarPorCorreo = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/pedidos/${datos._id}/enviar-devuelto`, {
+      const response = await fetch(`http://54.205.137.30:5000/api/pedidos/${datos._id}/enviar-devuelto`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -1,7 +1,7 @@
 // src/funciones/reportes.js
 import axios from 'axios';
 
-const API_URL = 'http://localhost:5000/api/reportes'; // URL corregida para el backend
+const API_URL = 'http://54.205.137.30:5000/api/reportes'; // URL corregida para el backend
 
 // Función para obtener categorías
 export const fetchReporteCategorias = async () => {

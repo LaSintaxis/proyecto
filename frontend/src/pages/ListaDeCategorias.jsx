@@ -3,9 +3,10 @@ import Swal from 'sweetalert2';
 import '../App.css';
 import Fijo from '../components/Fijo';
 import NavProductos from '../components/NavProductos'
+import api from '../api/axiosConfig';
 
-const API_URL = 'http://localhost:5000/api/categories';
-const token = localStorage.getItem('token');
+// Base endpoint used in this page
+const API_URL = '/api/categories';
 
 /* Estilos CSS avanzados para Categorías */
 const categoriasStyles = `
@@ -210,10 +211,8 @@ const CategoriaModal = ({ categoria, onClose, onSave }) => {
     }
 
     try {
-      const resCheck = await fetch(API_URL, {
-        headers: { 'x-access-token': token }
-      });
-      const resultCheck = await resCheck.json();
+      const resCheck = await api.get('/api/categories');
+      const resultCheck = resCheck.data || resCheck;
       const categories = resultCheck.categories || resultCheck.data || resultCheck;
 
       const nombreRepetido = categories.some(cat =>
@@ -496,13 +495,8 @@ const ListaDeCategorias = () => {
 
   const loadCategories = async () => {
     try {
-      const res = await fetch(API_URL, {
-        headers: { 'x-access-token': token }
-      });
-      
-      if (!res.ok) throw new Error('Error al cargar categorías');
-      
-      const result = await res.json();
+      const res = await api.get('/api/categories');
+      const result = res.data || res;
       const categoriesData = result.categories || result.data || result;
       setCategorias(Array.isArray(categoriesData) ? categoriesData : []);
     } catch (err) {
@@ -516,19 +510,11 @@ const ListaDeCategorias = () => {
       const method = categoriaData.id ? 'PUT' : 'POST';
       const url = categoriaData.id ? `${API_URL}/${categoriaData.id}` : API_URL;
       
-      const res = await fetch(url, {
+      const res = await api({
+        url,
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          'x-access-token': token
-        },
-        body: JSON.stringify({ 
-          name: categoriaData.name, 
-          description: categoriaData.description 
-        })
+        data: { name: categoriaData.name, description: categoriaData.description }
       });
-
-      if (!res.ok) throw new Error('Error al guardar categoría');
       
       Swal.fire('Éxito', `Categoría ${categoriaData.id ? 'actualizada' : 'creada'} correctamente`, 'success');
       setModalVisible(false);
@@ -552,12 +538,8 @@ const ListaDeCategorias = () => {
     if (!confirm.isConfirmed) return;
 
     try {
-      const res = await fetch(`${API_URL}/${id}`, {
-        method: 'DELETE',
-        headers: { 'x-access-token': token }
-      });
-
-      if (!res.ok) throw new Error('No se pudo eliminar la categoría');
+      const res = await api.delete(`/api/categories/${id}`);
+      if (!(res.status >= 200 && res.status < 300)) throw new Error('No se pudo eliminar la categoría');
       Swal.fire('Eliminado', 'Categoría eliminada correctamente', 'success');
       loadCategories();
     } catch (err) {
@@ -578,16 +560,8 @@ const ListaDeCategorias = () => {
   if (!confirm.isConfirmed) return;
 
   try {
-    const res = await fetch(`${API_URL}/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-access-token': token
-      },
-      body: JSON.stringify({ activo: activar })
-    });
-
-    if (!res.ok) throw new Error('No se pudo actualizar el estado');
+    const res = await api.put(`/api/categories/${id}`, { activo: activar });
+    if (!(res.status >= 200 && res.status < 300)) throw new Error('No se pudo actualizar el estado');
 
     Swal.fire(
       activar ? 'Activada' : 'Desactivada',

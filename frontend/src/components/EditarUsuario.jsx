@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { toggleSubMenu, closeModal } from '../funciones/animaciones';
 import Swal from 'sweetalert2';
+import api from '../api/axiosConfig';
 
 
 export default function EditarUsuario({ usuario, fetchUsuarios }) {
   const [rolesDisponibles, setRolesDisponibles] = useState([]);
+  const [rolesForbidden, setRolesForbidden] = useState(false);
   const [form, setForm] = useState({
     firstName: '',
     secondName: '',
@@ -21,24 +23,27 @@ export default function EditarUsuario({ usuario, fetchUsuarios }) {
     confirm: '',
   });
 
+  // Fetch roles and initialize form when `usuario` changes
   useEffect(() => {
-    const token = localStorage.getItem('token');
-
-    fetch('http://localhost:5000/api/roles', {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-access-token': token
+    (async () => {
+      try {
+        const res = await api.get('/api/roles');
+        const data = res.data || res;
+        const roles = Array.isArray(data) ? data : (data.roles || data.data || []);
+        setRolesDisponibles(roles);
+        setRolesForbidden(false);
+      } catch (err) {
+        if (err && err.response && err.response.status === 403) {
+          console.debug('403 al obtener /api/roles — el usuario no tiene permiso para ver roles');
+          setRolesDisponibles([]);
+          setRolesForbidden(true);
+        } else {
+          console.error('Error al cargar roles:', err);
+          setRolesDisponibles([]);
+          setRolesForbidden(false);
+        }
       }
-    })
-      .then(res => res.json())
-      .then(data => {
-        setRolesDisponibles(data.roles || []);
-      })
-      .catch(err => {
-        console.error('Error al cargar roles:', err);
-        setRolesDisponibles([]);
-      });
+    })();
 
     if (usuario) {
       setForm({
@@ -67,39 +72,22 @@ export default function EditarUsuario({ usuario, fetchUsuarios }) {
   const guardarCambios = async (e) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
+  const token = localStorage.getItem('token');
       if (passwords.new !== passwords.confirm) {
         return Swal.fire('Error', 'Las contraseñas no coinciden.', 'error');
       }
 
-      const res = await fetch(`http://localhost:5000/api/users/${usuario._id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-access-token': token
-        },
-        body: JSON.stringify(form)
-      });
-
-      if (!res.ok) throw new Error('Error al actualizar el usuario');
+      const res = await api.patch(`/api/users/${usuario._id}`, form);
+      const resData = res.data || res;
+      if (!(res.status >= 200 && res.status < 300)) throw new Error(resData.message || 'Error al actualizar el usuario');
 
       let nuevaContrasena = null;
 
       // Cambiar contraseña si aplica
       if (passwords.new && passwords.confirm && passwords.new === passwords.confirm) {
-        const resPassword = await fetch(`http://localhost:5000/api/users/${usuario._id}/change-password`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-access-token': token
-          },
-          body: JSON.stringify({
-            newPassword: passwords.new
-          })
-        });
-
-        const data = await resPassword.json();
-        if (!resPassword.ok) throw new Error(data.message || 'Error al cambiar la contraseña');
+        const resPassword = await api.patch(`/api/users/${usuario._id}/change-password`, { newPassword: passwords.new });
+        const data = resPassword.data || resPassword;
+        if (!(resPassword.status >= 200 && resPassword.status < 300)) throw new Error(data.message || 'Error al cambiar la contraseña');
 
         nuevaContrasena = passwords.new;
       }
@@ -187,12 +175,19 @@ export default function EditarUsuario({ usuario, fetchUsuarios }) {
 
         <div className="form-group">
           <label>Rol</label>
-          <select className='entrada' name="role" value={form.role} onChange={handleChange} required>
-            <option value="" disabled>Seleccione un rol</option>
-            {Array.isArray(rolesDisponibles) && rolesDisponibles.map(r => (
-              <option key={r._id} value={r._id}>{r.name}</option>
-            ))}
-          </select>
+          {rolesForbidden ? (
+            <div style={{ color: '#ef4444', padding: '0.5rem 0' }}>
+              <i className="fa-solid fa-lock" style={{ marginRight: '0.5rem' }}></i>
+              No tienes permiso para ver la lista de roles.
+            </div>
+          ) : (
+            <select className='entrada' name="role" value={form.role} onChange={handleChange} required>
+              <option value="" disabled>Seleccione un rol</option>
+              {Array.isArray(rolesDisponibles) && rolesDisponibles.map(r => (
+                <option key={r._id} value={r._id}>{r.name}</option>
+              ))}
+            </select>
+          )}
         </div>
 
         <div className="buttons">

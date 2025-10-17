@@ -3,7 +3,7 @@ const Role = require('../models/Role');
 
 const showAllPermissions = async () => {
   try {
-    await mongoose.connect('mongodb://localhost:27017/pangea');
+    await mongoose.connect('mongodb://54.205.137.30:27017/pangea');
     console.log('✅ Conectado a MongoDB');
 
     // Obtener todos los permisos únicos del sistema

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 import { closeModal, toggleSubMenu } from '../funciones/animaciones';
+import api from '../api/axiosConfig';
 import { useNavigate } from 'react-router-dom';
 
 export default function EditarPerfil() {
@@ -50,30 +51,15 @@ export default function EditarPerfil() {
 
     try {
       // 1. Actualizar perfil
-      const res = await fetch('http://localhost:5000/api/users/me', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-access-token': token
-        },
-        body: JSON.stringify(form)
-      });
-
-      if (!res.ok) throw new Error('Error al actualizar perfil');
+      const res = await api.patch('/api/users/me', form);
+      const resData = res.data || res;
+      if (!(res.status >= 200 && res.status < 300)) throw new Error(resData.message || 'Error al actualizar perfil');
 
       // 2. Si hay cambio de contraseña
       if (passwords.new) {
-        const resPass = await fetch('http://localhost:5000/api/users/change-password', {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-access-token': token
-          },
-          body: JSON.stringify({ newPassword: passwords.new })
-        });
-
-        const data = await resPass.json();
-        if (!resPass.ok) throw new Error(data.message || 'Error al cambiar la contraseña');
+        const resPass = await api.patch('/api/users/change-password', { newPassword: passwords.new });
+        const data = resPass.data || resPass;
+        if (!(resPass.status >= 200 && resPass.status < 300)) throw new Error(data.message || 'Error al cambiar la contraseña');
 
         // Contraseña cambiada -> cerrar sesión
         localStorage.removeItem('token');

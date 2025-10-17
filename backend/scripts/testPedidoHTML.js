@@ -112,7 +112,7 @@ function generarHTMLPedidoAgendado(pedido, mensaje) {
 async function testHTMLGeneration() {
   try {
     // Conectar a la base de datos
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pangea');
+    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://54.205.137.30:27017/pangea');
     console.log('📦 Conectado a MongoDB');
 
     // Buscar un pedido existente
