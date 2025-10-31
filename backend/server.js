@@ -76,5 +76,5 @@ app.use('/api/remisiones', remisionRoutes);
 // 🧩 Iniciar servidor
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`🚀 Servidor corriendo en http://54.205.137.30:${PORT}`);
+  console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
 });

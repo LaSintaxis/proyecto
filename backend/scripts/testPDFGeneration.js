@@ -5,7 +5,7 @@ const Pedido = require('../models/Pedido');
 const Remision = require('../models/Remision');
 
 // Conectar a la base de datos
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://54.205.137.30:27017/pangea', {
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pangea', {
   useNewUrlParser: true,
   useUnifiedTopology: true
 });

@@ -6,5 +6,5 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 console.log("🧾 [db.js] MONGODB_URI cargado desde .env:", process.env.MONGODB_URI);
 
 module.exports = {
-  url: process.env.MONGODB_URI || "mongodb://54.205.137.30:27017/pangea1"
+  url: process.env.MONGODB_URI || "mongodb://localhost:27017/pangea1"
 };
